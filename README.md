@@ -225,7 +225,7 @@ Add this stub at `.github/workflows/semantic-pr.yml` in the target repository:
 ```yaml
 name: Semantic PR
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
@@ -336,7 +336,7 @@ Add this stub at `.github/workflows/auto-assign.yml` in the target repository:
 ```yaml
 name: Auto Assign
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -348,7 +348,8 @@ jobs:
 ```
 
 The pull-request author is set as the assignee so open PRs always show an
-owner. Bot-authored PRs (Dependabot, Renovate, ...) are skipped.
+owner. Bot-authored PRs (Dependabot, Renovate, ...) and fork PRs are skipped; a
+fork PR's token is read-only.
 
 <br/>
 

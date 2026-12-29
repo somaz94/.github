@@ -4,7 +4,7 @@ name: Semantic PR
 # calls this with a tiny stub:
 #
 #   on:
-#     pull_request_target:
+#     pull_request:
 #       types: [opened, edited, reopened, synchronize]
 #   permissions:
 #     pull-requests: read
@@ -18,9 +18,8 @@ name: Semantic PR
 # When a repository squash-merges, the PR title becomes the squash commit's
 # subject line, so validating the title here keeps the merged history in
 # Conventional Commits form (feat: / fix: / docs: / ...). The trigger is
-# `pull_request_target` so titles on fork pull requests are validated too;
-# this job only reads the title from event metadata — it never checks out or
-# runs PR-authored code — so `pull_request_target` is safe here.
+# `pull_request`: GitHub blocks `pull_request_target` in public repositories by
+# default, and the read-only token of a fork pull request is enough here.
 
 on:
   workflow_call:

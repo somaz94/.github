@@ -5,7 +5,7 @@ name: Auto Assign
 # stub:
 #
 #   on:
-#     pull_request_target:
+#     pull_request:
 #       types: [opened, reopened]
 #   permissions:
 #     pull-requests: write
@@ -15,9 +15,9 @@ name: Auto Assign
 #
 # The stub MUST declare `pull-requests: write` — a called workflow's
 # permissions cannot exceed the caller's, so omitting it makes the run fail to
-# start. The trigger is `pull_request_target` so fork PRs are assigned too;
-# this action only sets an assignee from event metadata — it never checks out
-# or runs PR-authored code — so `pull_request_target` is safe here.
+# start. The trigger is `pull_request`: GitHub blocks `pull_request_target` in
+# public repositories by default. Fork PRs are skipped, because their token is
+# read-only.
 
 on:
   workflow_call: {}
@@ -29,8 +29,10 @@ concurrency:
 
 jobs:
   assign:
-    # Skip bot-authored PRs.
-    if: ${{ github.event.pull_request.user.type != 'Bot' }}
+    # Skip bot-authored PRs and fork PRs.
+    if: >-
+      github.event.pull_request.user.type != 'Bot' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

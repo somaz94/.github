@@ -2,7 +2,7 @@ name: Auto Assign
 
 # This repo dogfoods its own reusable auto-assign.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
