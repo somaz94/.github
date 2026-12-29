@@ -15,7 +15,8 @@ name: Dependabot auto-merge
 # The stub MUST declare those permissions — a called workflow's permissions
 # cannot exceed the caller's, so omitting them makes the run fail to start.
 # Auto-merge stays gated to minor/patch bumps; major bumps are left for a
-# human to review.
+# human to review. The merge waits until the other workflow runs on the same
+# commit pass; if one fails, this job fails and the PR stays open.
 
 on:
   workflow_call:
@@ -36,6 +37,7 @@ concurrency:
 jobs:
   auto-merge:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     if: github.actor == 'dependabot[bot]'
     permissions:
       contents: write
@@ -47,9 +49,51 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
+      # `gh pr merge --auto` merges at once in a repository without required
+      # checks. Private repositories skip the wait: reading their runs needs
+      # `actions: read`, which the caller stubs do not grant.
+      - name: Wait for the other workflow runs to pass
+        if: >-
+          !github.event.repository.private &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SELF: ${{ github.workflow }}
+          POLL_SECONDS: 30
+        run: |
+          set -euo pipefail
+          while :; do
+            # Sleep first so that every run of this event is registered.
+            sleep "$POLL_SECONDS"
+            runs=$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" |
+              jq --arg self "$SELF" '
+                # GitHub blocks pull_request_target in public repositories by
+                # default, so those runs always end in startup_failure.
+                [.workflow_runs[] | select(.name != $self and .event != "pull_request_target")]
+                | . as $all
+                # A cancelled run does not count once a newer one replaced it.
+                | map(. as $r | select(.conclusion != "cancelled" or
+                    ($all | any(.workflow_id == $r.workflow_id and .event == $r.event and .id > $r.id) | not)))')
+            failed=$(jq -r 'map(select(.status == "completed" and
+              (.conclusion | IN("success", "skipped", "neutral") | not))
+              | "\(.name) (\(.conclusion))") | unique | join(", ")' <<< "$runs")
+            if [ -n "$failed" ]; then
+              echo "::error::not merging, these workflow runs did not pass: $failed"
+              exit 1
+            fi
+            pending=$(jq 'map(select(.status != "completed")) | length' <<< "$runs")
+            [ "$pending" -eq 0 ] && break
+            echo "waiting for $pending workflow run(s)"
+          done
+          echo "$(jq length <<< "$runs") workflow run(s) passed"
+
       - name: Auto-merge minor and patch updates
         if: steps.metadata.outputs.update-type == 'version-update:semver-minor' || steps.metadata.outputs.update-type == 'version-update:semver-patch'
-        run: gh pr merge --auto --${{ inputs.merge-method }} "$PR_URL"
+        run: gh pr merge --auto --${{ inputs.merge-method }} --match-head-commit "$HEAD_SHA" "$PR_URL"
         env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

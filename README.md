@@ -178,6 +178,11 @@ jobs:
     uses: somaz94/.github/.github/workflows/dependabot-auto-merge-reusable.yml@main
 ```
 
+The job waits for the other workflow runs on the same commit and merges only
+when all of them pass. If one fails, the job fails and the pull request stays
+open; re-run the job once the runs pass. Private repositories skip the wait,
+because the stub does not grant `actions: read`.
+
 Only `version-update:semver-minor` and `semver-patch` bumps are auto-merged;
 major bumps are left for a human. The merge method is the `merge-method`
 input — e.g. `with: { merge-method: rebase }`. Repo-level auto-merge must
