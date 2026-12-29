@@ -17,7 +17,6 @@ account that does not provide its own copy.
 | [`SUPPORT.md`](SUPPORT.md) | Default support guide — where to ask questions and get help. |
 | [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) | Default pull-request template. |
 | [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) | Default bug-report / feature-request issue forms + chooser config. |
-| [`.github/workflows/pr-welcome-reusable.yml`](.github/workflows/pr-welcome-reusable.yml) | Reusable pull-request greeting, called by each repo. |
 | [`.github/workflows/ok-to-test-reusable.yml`](.github/workflows/ok-to-test-reusable.yml) | Reusable `/ok-to-test` command gate for CI on fork pull requests. |
 | [`.github/workflows/issue-greeting-reusable.yml`](.github/workflows/issue-greeting-reusable.yml) | Reusable greeting comment posted when an issue is opened. |
 | [`.github/workflows/stale-issues-reusable.yml`](.github/workflows/stale-issues-reusable.yml) | Reusable stale-issue sweeper (mark stale, then close after inactivity). |
@@ -35,29 +34,6 @@ account that does not provide its own copy.
 
 The caller stubs below are copies. The header comment of each `*-reusable.yml`
 is canonical; if the two disagree, the header wins.
-
-<br/>
-
-## Enabling the PR welcome greeting
-
-Add this stub at `.github/workflows/pr-welcome.yml` in the target repository:
-
-```yaml
-name: PR Welcome
-on:
-  pull_request_target:
-    types: [opened]
-
-permissions:
-  pull-requests: write
-
-jobs:
-  welcome:
-    uses: somaz94/.github/.github/workflows/pr-welcome-reusable.yml@main
-```
-
-Pass a custom message with `with: { message: "..." }` to override the default
-greeting.
 
 <br/>
 
@@ -123,8 +99,7 @@ jobs:
 ```
 
 Pass a custom body with `with: { message: "..." }` to override the default
-greeting. Pull-request greetings are handled separately by the PR welcome
-workflow above.
+greeting.
 
 <br/>
 

@@ -13,8 +13,6 @@ name: Issue Greeting Bot
 #
 # The stub MUST declare `issues: write` — a called workflow's permissions
 # cannot exceed the caller's, so omitting it makes the run fail to start.
-# Pull-request greetings are handled separately by pr-welcome-reusable.yml;
-# this workflow is for plain issues only.
 
 on:
   workflow_call:
